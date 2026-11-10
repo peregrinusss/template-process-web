@@ -38,3 +38,40 @@ export function createForm(authorCount = 1): FormState {
     ),
   };
 }
+
+// Восстановление из хранилища
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+function mergeValues(base: FieldValues, raw: unknown): FieldValues {
+  const out = { ...base };
+  if (isRecord(raw)) {
+    for (const [k, v] of Object.entries(raw)) if (typeof v === "string") out[k] = v;
+  }
+  return out;
+}
+
+function normalizeAuthor(raw: unknown): AuthorData {
+  const r = isRecord(raw) ? raw : {};
+  return {
+    id: typeof r.id === "string" && r.id ? r.id : newAuthorId(),
+    values: mergeValues(defaults(AUTHOR_FIELDS), r.values),
+  };
+}
+
+export function normalizeForm(raw: unknown): FormState {
+  const r = isRecord(raw) ? raw : {};
+  const authors = Array.isArray(r.authors) ? r.authors.slice(0, MAX_AUTHORS).map(normalizeAuthor) : [];
+  return {
+    shared: mergeValues(createDefaultShared(), r.shared),
+    authors: authors.length ? authors : [createAuthor()],
+  };
+}
+
+export function authorHasData(author: AuthorData): boolean {
+  return AUTHOR_FIELDS.some((f) => {
+    const v = (author.values[f.key] ?? "").trim();
+    return v !== "" && v !== (f.defaultValue ?? "");
+  });
+}

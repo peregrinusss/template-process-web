@@ -1,7 +1,7 @@
 /**
  * Проверка пакета на демо-данных: npm run check:templates
  *
- * Прогоняет planDocuments + renderDocx на демо-данных (текущая версия - один автор) и проверяет, что
+ * Для 1, 2, 3, 4, 5 и 9 авторов прогоняет planDocuments + renderDocx на демо-данных и проверяет, что
  *  - docxtemplater не падает;
  *  - в тексте документов не осталось тегов {key_ria_…};
  *  - число файлов совпадает с ожидаемым (для 1 автора - ровно 10).
@@ -15,8 +15,7 @@ import { renderDocx } from "@/lib/docx";
 import { planDocuments } from "@/lib/plan";
 
 const TEMPLATES_DIR = join(process.cwd(), "public", "templates");
-// Интерфейс и демо-данные пока рассчитаны на одного автора
-const AUTHOR_COUNTS = [1];
+const AUTHOR_COUNTS = [1, 2, 3, 4, 5, 9];
 
 function expectedCount(authors: number): number {
   return TEMPLATES.reduce((sum, t) => {

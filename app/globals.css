@@ -33,6 +33,11 @@
            transition-colors;
   }
 
+  .input-error {
+    @apply border-accent/60 bg-accent/[0.02] hover:border-accent/60
+           focus:border-accent focus:ring-accent/10;
+  }
+
   .autosize {
     field-sizing: content;
     resize: vertical;
@@ -43,6 +48,18 @@
            bg-primary text-white text-sm font-medium
            hover:bg-primary-600 transition-colors
            disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm text-ink-400
+           hover:text-ink hover:bg-white transition-colors
+           disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent;
+  }
+
+  .icon-btn {
+    @apply grid place-items-center w-9 h-9 rounded-lg text-ink-400 border border-line bg-white
+           hover:text-ink hover:border-ink-200 transition-colors
+           disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-ink-400 disabled:hover:border-line;
   }
 
   .btn-link {

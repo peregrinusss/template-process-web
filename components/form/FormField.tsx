@@ -2,23 +2,37 @@
 
 import { ChevronDown } from "@/components/Icons";
 import type { FieldDef } from "@/config/fields";
+import { formatSnils } from "@/lib/validation";
 
 interface FormFieldProps {
   id: string;
   field: FieldDef;
   value: string;
+  error?: string;
+  placeholder?: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
 }
 
-export function FormField({ id, field, value, onChange }: FormFieldProps) {
+export function FormField({
+  id,
+  field,
+  value,
+  error,
+  placeholder,
+  onChange,
+  onBlur,
+}: FormFieldProps) {
   const hintId = `${id}-hint`;
   const wide = field.wide || field.type === "textarea";
   const common = {
     id,
     name: id,
     value,
+    onBlur,
+    "aria-invalid": Boolean(error),
     "aria-describedby": hintId,
-    className: `input-base ${field.mono ? "font-mono text-[13px]" : ""}`,
+    className: `input-base ${error ? "input-error" : ""} ${field.mono ? "font-mono text-[13px]" : ""}`,
   };
 
   let control: React.ReactNode;
@@ -44,7 +58,7 @@ export function FormField({ id, field, value, onChange }: FormFieldProps) {
       <textarea
         {...common}
         rows={field.mono ? 8 : 3}
-        placeholder={field.placeholder}
+        placeholder={placeholder ?? field.placeholder}
         spellCheck={!field.mono}
         className={`${common.className} autosize leading-relaxed ${field.mono ? "max-h-[32rem]" : "max-h-80"}`}
         onChange={(e) => onChange(e.target.value)}
@@ -57,11 +71,17 @@ export function FormField({ id, field, value, onChange }: FormFieldProps) {
         {...common}
         type={isNumber ? "text" : field.type}
         inputMode={
-          isNumber ? "numeric" : field.type === "email" ? "email" : undefined
+          isNumber ? "decimal" : field.type === "email" ? "email" : undefined
         }
-        placeholder={field.placeholder}
+        placeholder={placeholder ?? field.placeholder}
         autoComplete="off"
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) =>
+          onChange(
+            field.key === "snils"
+              ? formatSnils(e.target.value)
+              : e.target.value,
+          )
+        }
       />
     );
   }
@@ -77,8 +97,11 @@ export function FormField({ id, field, value, onChange }: FormFieldProps) {
         )}
       </label>
       {control}
-      <p id={hintId} className="mt-1.5 text-xs leading-snug text-ink-300">
-        {field.hint}
+      <p
+        id={hintId}
+        className={`mt-1.5 text-xs leading-snug ${error ? "text-accent" : "text-ink-300"}`}
+      >
+        {error ?? field.hint}
       </p>
     </div>
   );
