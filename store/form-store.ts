@@ -32,7 +32,8 @@ const idbStorage: StateStorage = {
 export interface FormStore {
   form: FormState;
   hydrated: boolean;
-  setSharedValue: (key: string, value: string) => void;
+  updatedAt: string | null;
+  setSharedValue: (key: string, value: string, fileName?: string) => void;
   setAuthorValue: (authorId: string, key: string, value: string) => void;
   setAuthorsField: (key: string, values: string[]) => void;
   addAuthor: () => string | null;
@@ -42,44 +43,64 @@ export interface FormStore {
   reset: () => void;
 }
 
+const updatedForm = (form: FormState) => ({
+  form,
+  updatedAt: new Date().toISOString(),
+});
+
 const updateAuthors = (
   form: FormState,
   fn: (a: FormState["authors"]) => FormState["authors"],
-) => ({
-  form: { ...form, authors: fn(form.authors) },
-});
+) => updatedForm({ ...form, authors: fn(form.authors) });
 
 export const useFormStore = create<FormStore>()(
   persist(
     (setState, getState) => ({
       form: createForm(1),
       hydrated: false,
+      updatedAt: null,
 
-      setSharedValue: (key, value) =>
-        setState(({ form }) => ({
-          form: { ...form, shared: { ...form.shared, [key]: value } },
-        })),
+      setSharedValue: (key, value, fileName) =>
+        setState((state) => {
+          const { form } = state;
+          const listingName =
+            key === "code" ? (fileName ?? "") : form.shared.codeFileName;
+          if (
+            form.shared[key] === value &&
+            form.shared.codeFileName === listingName
+          )
+            return state;
+          const shared = { ...form.shared, [key]: value };
+          if (key === "code") shared.codeFileName = listingName ?? "";
+          return updatedForm({ ...form, shared });
+        }),
 
       setAuthorValue: (authorId, key, value) =>
-        setState(({ form }) =>
-          updateAuthors(form, (list) =>
+        setState((state) => {
+          const { form } = state;
+          const author = form.authors.find((a) => a.id === authorId);
+          if (!author || author.values[key] === value) return state;
+          return updateAuthors(form, (list) =>
             list.map((a) =>
-              a.id === authorId
+              a === author
                 ? { ...a, values: { ...a.values, [key]: value } }
                 : a,
             ),
-          ),
-        ),
+          );
+        }),
 
       setAuthorsField: (key, values) =>
-        setState(({ form }) =>
-          updateAuthors(form, (list) =>
+        setState((state) => {
+          const { form } = state;
+          if (form.authors.every((a, i) => a.values[key] === (values[i] ?? "")))
+            return state;
+          return updateAuthors(form, (list) =>
             list.map((a, i) => ({
               ...a,
               values: { ...a.values, [key]: values[i] ?? "" },
             })),
-          ),
-        ),
+          );
+        }),
 
       addAuthor: () => {
         const { form } = getState();
@@ -90,19 +111,22 @@ export const useFormStore = create<FormStore>()(
       },
 
       removeAuthor: (authorId) =>
-        setState(({ form }) =>
-          form.authors.length > 1
-            ? updateAuthors(form, (list) =>
+        setState((state) =>
+          state.form.authors.length > 1 &&
+          state.form.authors.some((a) => a.id === authorId)
+            ? updateAuthors(state.form, (list) =>
                 list.filter((a) => a.id !== authorId),
               )
-            : {},
+            : state,
         ),
 
       moveAuthor: (authorId, delta) =>
-        setState(({ form }) => {
+        setState((state) => {
+          const { form } = state;
           const from = form.authors.findIndex((a) => a.id === authorId);
           const to = from + delta;
-          if (from < 0 || to < 0 || to >= form.authors.length) return {};
+          if (from < 0 || from === to || to < 0 || to >= form.authors.length)
+            return state;
           return updateAuthors(form, (list) => {
             const next = [...list];
             [next[from], next[to]] = [next[to], next[from]];
@@ -110,21 +134,27 @@ export const useFormStore = create<FormStore>()(
           });
         }),
 
-      setForm: (form) => setState({ form: normalizeForm(form) }),
+      setForm: (form) => setState(updatedForm(normalizeForm(form))),
 
-      reset: () => setState({ form: createForm(1) }),
+      reset: () => setState(updatedForm(createForm(1))),
     }),
     {
       name: FORM_STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => idbStorage),
       skipHydration: true,
-      partialize: ({ form }) => ({ form }),
+      partialize: ({ form, updatedAt }) => ({ form, updatedAt }),
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as { form?: unknown };
+        const p = (persisted ?? {}) as { form?: unknown; updatedAt?: unknown };
         return {
           ...current,
           form: p.form ? normalizeForm(p.form) : current.form,
+          updatedAt:
+            p.form &&
+            typeof p.updatedAt === "string" &&
+            Number.isFinite(Date.parse(p.updatedAt))
+              ? p.updatedAt
+              : null,
         };
       },
       onRehydrateStorage: () => (_state, error) => {

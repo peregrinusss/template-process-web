@@ -124,10 +124,10 @@ export function buildBaseContext(form: FormState): TemplateData {
 
   const ctx: TemplateData = {};
 
-  // Общие поля «как есть» (кроме селекта type - он раскрывается ниже)
+  // Общие поля «как есть»
   for (const f of SHARED_FIELDS) {
     if (f.key === "type") continue;
-    ctx[TAG_PREFIX + f.key] = clean(shared[f.key]);
+    ctx[TAG_PREFIX + f.key] = f.key === "code" ? shared[f.key] ?? "" : clean(shared[f.key]);
   }
 
   // Тип объекта

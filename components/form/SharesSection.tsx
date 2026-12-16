@@ -90,7 +90,7 @@ export function SharesSection({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-page/70 px-4 py-3 text-sm">
         <span className="text-ink-400">
-          {auto ? "Не заполнено — вознаграждение делится поровну" : "Итого"}
+          {auto ? "Не заполнено - вознаграждение делится поровну" : "Итого"}
         </span>
         <span
           className={`font-semibold tabular-nums ${ok ? "text-ink" : "text-accent"}`}

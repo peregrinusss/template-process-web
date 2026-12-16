@@ -19,9 +19,14 @@ const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 const RULES: Record<string, (v: string) => string | undefined> = {
   year: (v) => {
     const y = Number(v);
-    return /^\d{4}$/.test(v) && y >= 2000 && y <= 2100
+    return /^\d{4}$/.test(v) && y >= 1990
       ? undefined
-      : "Год - четыре цифры, например 2026";
+      : "Укажите год четырьмя цифрами, начиная с 1990 года";
+  },
+  data: (v) => {
+    if (!/ИНН\s*[:№]?\s*\d{10}(?!\d)/i.test(v)) return "Укажите ИНН из 10 цифр";
+    if (!/КПП\s*[:№]?\s*\d{9}(?!\d)/i.test(v)) return "Укажите КПП из 9 цифр";
+    return undefined;
   },
   snils: (v) =>
     v.replace(/\D/g, "").length === 11 ? undefined : "СНИЛС - 11 цифр",
@@ -37,7 +42,11 @@ function checkDate(v: string): string | undefined {
   const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return "Некорректная дата";
   const d = new Date(`${v}T00:00:00`);
-  if (Number.isNaN(d.getTime()) || Number(m[1]) < 1900)
+  if (
+    Number.isNaN(d.getTime()) ||
+    d.getDate() !== Number(m[3]) ||
+    Number(m[1]) < 1900
+  )
     return "Некорректная дата";
   if (d > new Date()) return "Дата из будущего";
   return undefined;
@@ -49,6 +58,13 @@ export function validateField(
 ): string | undefined {
   const v = (raw ?? "").trim();
   if (!v) return field.required ? "Обязательное поле" : undefined;
+
+  if (field.minLength !== undefined && v.length < field.minLength)
+    return `Минимальная длина - ${field.minLength} симв.`;
+  if (field.maxLength !== undefined && v.length > field.maxLength)
+    return `Максимальная длина - ${field.maxLength} симв.`;
+  if (field.type === "radio" && !field.options?.some((option) => option.value === v))
+    return "Выберите один из предложенных вариантов";
 
   if (field.type === "email") {
     const bad = v

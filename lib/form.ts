@@ -1,4 +1,4 @@
-import { AUTHOR_FIELDS, SHARED_FIELDS, type FieldDef } from "@/config/fields";
+import { AUTHOR_FIELDS, NO_RESEARCH_TOPIC, SHARED_FIELDS, type FieldDef } from "@/config/fields";
 import type { AuthorData, FieldValues, FormState } from "@/types";
 
 export const MAX_AUTHORS = 9;
@@ -63,8 +63,10 @@ function normalizeAuthor(raw: unknown): AuthorData {
 export function normalizeForm(raw: unknown): FormState {
   const r = isRecord(raw) ? raw : {};
   const authors = Array.isArray(r.authors) ? r.authors.slice(0, MAX_AUTHORS).map(normalizeAuthor) : [];
+  const shared = mergeValues(createDefaultShared(), r.shared);
+  if (shared.nir.trim() === "-") shared.nir = NO_RESEARCH_TOPIC;
   return {
-    shared: mergeValues(createDefaultShared(), r.shared),
+    shared,
     authors: authors.length ? authors : [createAuthor()],
   };
 }

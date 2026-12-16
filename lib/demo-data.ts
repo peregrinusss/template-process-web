@@ -1,3 +1,4 @@
+import { NO_RESEARCH_TOPIC } from "@/config/fields";
 import type { FormState } from "@/types";
 import { createAuthor, createForm } from "./form";
 
@@ -20,13 +21,13 @@ export function createDemoForm(authorCount = 1): FormState {
     type: "pr",
     title: "Генератор пакета документов для регистрации РИД",
     annotation:
-      "Веб-приложение для автоматического заполнения пакета документов для регистрации программ для ЭВМ и баз данных.",
+      "Программа предназначена для подготовки документов на регистрацию программ для ЭВМ и баз данных. Программа содержит форму для ввода сведений об объекте и авторах. Программа выполняет заполнение шаблонов и формирует архив документов.",
     specification:
       "Заполнение шаблонов в браузере, поддержка нескольких авторов, автосохранение формы.",
     programming_language: "TypeScript",
     code_size: "120 КБ",
     code: 'export function hello() {\n  return "Привет, РУДН";\n}',
-    nir: "-",
+    nir: NO_RESEARCH_TOPIC,
     address: "author@pfur.ru",
     department_title: "Факультет физико-математических и естественных наук",
     department_contacts: "+7 (495) 000-00-00",
@@ -47,8 +48,8 @@ export function createDemoForm(authorCount = 1): FormState {
         snils: `123-456-789 0${i}`,
         post: i === 0 ? "доцент" : "аспирант",
         contribution: "Разработка архитектуры и программного кода",
-        data: `р/с 4081781000000000000${i}`,
-        bank: "ПАО Сбербанк, БИК 044525225",
+        data: "ИНН 7700000000, КПП 770001001",
+        bank: `ПАО Сбербанк, БИК 044525225, к/с 30101810400000000225, р/с 4081781000000000000${i}`,
       }),
   );
   return form;

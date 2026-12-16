@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown } from "@/components/Icons";
+import { ListingField } from "./ListingField";
+import { DateField } from "./DateField";
 import type { FieldDef } from "@/config/fields";
 import { formatSnils } from "@/lib/validation";
 
@@ -10,7 +11,8 @@ interface FormFieldProps {
   value: string;
   error?: string;
   placeholder?: string;
-  onChange: (value: string) => void;
+  fileName?: string;
+  onChange: (value: string, fileName?: string) => void;
   onBlur?: () => void;
 }
 
@@ -20,10 +22,25 @@ export function FormField({
   value,
   error,
   placeholder,
+  fileName,
   onChange,
   onBlur,
 }: FormFieldProps) {
   const hintId = `${id}-hint`;
+  const errorId = hintId + "-error";
+  const describedBy = error ? hintId + " " + errorId : hintId;
+  const feedback = (
+    <>
+      {error && (
+        <p id={errorId} className="mt-1.5 text-xs leading-snug text-accent">
+          {error}
+        </p>
+      )}
+      <p id={hintId} className="mt-1.5 text-xs leading-snug text-ink-300">
+        {field.hint}
+      </p>
+    </>
+  );
   const wide = field.wide || field.type === "textarea";
   const common = {
     id,
@@ -31,29 +48,50 @@ export function FormField({
     value,
     onBlur,
     "aria-invalid": Boolean(error),
-    "aria-describedby": hintId,
+    "aria-describedby": describedBy,
     className: `input-base ${error ? "input-error" : ""} ${field.mono ? "font-mono text-[13px]" : ""}`,
   };
 
-  let control: React.ReactNode;
-  if (field.type === "select") {
-    control = (
-      <div className="relative">
-        <select
-          {...common}
-          className={`${common.className} appearance-none pr-9`}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          {field.options?.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
+  if (field.type === "radio") {
+    return (
+      <fieldset
+        className={wide ? "min-w-0 sm:col-span-2" : "min-w-0"}
+        aria-describedby={describedBy}
+        aria-invalid={Boolean(error)}
+      >
+        <legend className="mb-1.5 text-sm font-medium text-ink">
+          {field.label}
+          {field.required && (
+            <span className="ml-0.5 text-accent" aria-hidden>*</span>
+          )}
+        </legend>
+        <div className="grid gap-1">
+          {field.options?.map((option, index) => (
+            <label
+              key={option.value}
+              className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 text-[15px] leading-snug text-ink hover:bg-primary/5"
+            >
+              <input
+                id={index === 0 ? id : `${id}-${option.value}`}
+                type="radio"
+                name={id}
+                value={option.value}
+                checked={value === option.value}
+                onChange={() => onChange(option.value)}
+                onBlur={onBlur}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:ring-2 focus-visible:ring-primary/40"
+              />
+              <span>{option.label}</span>
+            </label>
           ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-300" />
-      </div>
+        </div>
+        {feedback}
+      </fieldset>
     );
-  } else if (field.type === "textarea") {
+  }
+
+  let control: React.ReactNode;
+  if (field.type === "textarea") {
     control = (
       <textarea
         {...common}
@@ -64,6 +102,10 @@ export function FormField({
         onChange={(e) => onChange(e.target.value)}
       />
     );
+  } else if (field.type === "listing") {
+    control = <ListingField {...common} fileName={fileName} onChange={onChange} />;
+  } else if (field.type === "date") {
+    control = <DateField {...common} onChange={onChange} />;
   } else {
     const isNumber = field.type === "number";
     control = (
@@ -97,12 +139,7 @@ export function FormField({
         )}
       </label>
       {control}
-      <p
-        id={hintId}
-        className={`mt-1.5 text-xs leading-snug ${error ? "text-accent" : "text-ink-300"}`}
-      >
-        {error ?? field.hint}
-      </p>
+      {feedback}
     </div>
   );
 }

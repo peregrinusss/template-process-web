@@ -59,6 +59,11 @@ import { useFormHydration, useFormStore } from "@/store/form-store";
 
 const IS_DEV = process.env.NODE_ENV === "development";
 
+const formUpdateFormat = new Intl.DateTimeFormat("ru-RU", {
+  dateStyle: "short",
+  timeZone: "Europe/Moscow",
+});
+
 type SharedGroup = Exclude<FieldGroup, "author">;
 const GROUP_ICONS: Record<SharedGroup, LucideIcon> = {
   object: FileCode2,
@@ -92,6 +97,7 @@ const fieldsWord = (n: number) => {
 export default function FormPage() {
   const hydrated = useFormHydration();
   const form = useFormStore((s) => s.form);
+  const updatedAt = useFormStore((s) => s.updatedAt);
   const {
     setSharedValue,
     setAuthorValue,
@@ -233,12 +239,15 @@ export default function FormPage() {
           const id = sharedFieldId(f.key);
           return (
             <FormField
-              key={id}
+              key={f.type === "listing" ? id + form.authors[0]?.id : id}
               id={id}
               field={f}
               value={form.shared[f.key] ?? ""}
               error={visibleError(id)}
-              onChange={(v) => setSharedValue(f.key, v)}
+              fileName={
+                f.type === "listing" ? form.shared.codeFileName : undefined
+              }
+              onChange={(v, fileName) => setSharedValue(f.key, v, fileName)}
               onBlur={() => touch(id)}
             />
           );
@@ -265,6 +274,18 @@ export default function FormPage() {
             Заполните сведения о программе и авторах - заявление, договор,
             согласия и остальные документы сформируются автоматически.
           </p>
+          {updatedAt && (
+            <p className="mt-3 w-fit rounded-full bg-primary/10 px-3 py-1.5 text-xs text-ink-500">
+              Форма обновлена{" "}
+              <time
+                dateTime={updatedAt}
+                className="font-medium tabular-nums text-ink"
+              >
+                {formUpdateFormat.format(new Date(updatedAt))}
+              </time>{" "}
+              (МСК)
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5">
             <span className="inline-flex items-center gap-1.5 text-sm text-ink-500">
               <ShieldCheck

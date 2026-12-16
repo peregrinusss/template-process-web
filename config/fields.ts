@@ -14,9 +14,10 @@ export type FieldType =
   | "text"
   | "textarea"
   | "date"
+  | "listing"
   | "email"
   | "number"
-  | "select";
+  | "radio";
 
 export type FieldGroup = "object" | "department" | "rudn" | "author";
 
@@ -33,11 +34,15 @@ export interface FieldDef {
   group: FieldGroup;
   placeholder?: string;
   required?: boolean;
+  minLength?: number;
+  maxLength?: number;
   defaultValue?: string;
   options?: FieldOption[];
   wide?: boolean;
   mono?: boolean;
 }
+
+export const NO_RESEARCH_TOPIC = "Работа выполнена вне темы НИР";
 
 export const TAG_PREFIX = "key_ria_";
 
@@ -57,11 +62,11 @@ export const FIELD_GROUPS: Record<FieldGroup, { title: string; hint: string }> =
     },
     author: {
       title: "Авторы",
-      hint: "Персональные данные автора - попадают в договор, заявление и согласия",
+      hint: "Расположите авторов по вкладу в создание РИД. Первым укажите автора с наибольшим вкладом.",
     },
   };
 
-// Тип объекта: из одного селекта вычисляются type_long, type_short, type_x_*
+// Тип объекта: из выбранного варианта вычисляются type_long, type_short, type_x_*
 
 export type ObjectType = "pr" | "bd59" | "bd34";
 
@@ -75,12 +80,14 @@ export const OBJECT_TYPES: Record<
     short: "ПрЭВМ",
   },
   bd59: {
-    label: "База данных (п. 4 ст. 1259 ГК РФ)",
+    label:
+      "База данных, государственная регистрация которой осуществляется в соответствии с пунктом 4 статьи 1259 ГК РФ",
     long: "База данных",
     short: "БД",
   },
   bd34: {
-    label: "База данных (п. 3 ст. 1334 ГК РФ)",
+    label:
+      "База данных, государственная регистрация которой осуществляется в соответствии с пунктом 3 статьи 1334 ГК РФ",
     long: "База данных",
     short: "БД",
   },
@@ -98,7 +105,8 @@ export const SHARED_FIELDS: FieldDef[] = [
     key: "type",
     label: "Тип объекта",
     hint: "Определяет название объекта и отметку [X] в заявлении и согласиях",
-    type: "select",
+    type: "radio",
+    wide: true,
     group: "object",
     required: true,
     defaultValue: "pr",
@@ -110,68 +118,75 @@ export const SHARED_FIELDS: FieldDef[] = [
   {
     key: "title",
     label: "Название",
-    hint: "Полное название программы или БД - так, как оно будет в свидетельстве Роспатента",
+    hint: "Укажите полное название программы или базы данных для свидетельства. Начните с заглавной буквы, если в названии не предусмотрено другое написание. Точку в конце не ставьте.",
     type: "text",
     group: "object",
     wide: true,
     required: true,
+    minLength: 4,
     placeholder: "Генератор пакета документов для регистрации РИД",
   },
   {
     key: "annotation",
     label: "Аннотация",
-    hint: "Краткое описание назначения и функций (реферат). Попадает в реферат и Приложение 1 к договору",
+    hint: "Опишите назначение, состав и функции РИД сплошным текстом. Используйте формулировки «Программа предназначена для…», «Программа содержит…», «Программа включает…» и «Программа выполняет…». По 1–2 предложения на каждую часть. Минимум 150 символов.",
     type: "textarea",
     group: "object",
     required: true,
+    minLength: 150,
     placeholder: "Программа предназначена для…",
   },
   {
     key: "specification",
     label: "Индивидуализирующие признаки",
-    hint: "Чем объект отличается от аналогов: ключевые функции, особенности реализации",
+    hint: "Перенесите из аннотации первую часть с описанием назначения РИД. Для программы это часть «Программа предназначена для…». Минимум 30 символов.",
     type: "textarea",
     group: "object",
+    required: true,
+    minLength: 30,
     placeholder:
-      "Автоматическое заполнение шаблонов, поддержка нескольких авторов…",
+      "Программа предназначена для подготовки документов на регистрацию РИД…",
   },
   {
     key: "programming_language",
     label: "Язык программирования",
-    hint: "Для реферата. Можно перечислить несколько через запятую",
+    hint: "Укажите язык программирования. Если версия или диалект важны, добавьте их к названию. Несколько языков перечислите через запятую.",
     type: "text",
     group: "object",
-    placeholder: "TypeScript, Python",
+    required: true,
+    placeholder: "TypeScript 5.5, Python 3.12",
   },
   {
     key: "code_size",
     label: "Объём программы",
-    hint: "Размер исходного кода с единицами измерения",
+    hint: "Укажите размер файла с титульным листом и полным программным кодом в КБ или МБ.",
     type: "text",
     group: "object",
     placeholder: "120 КБ",
   },
   {
     key: "code",
-    label: "Листинг",
-    hint: "Текст исходного кода (или его фрагмент), который печатается после титульного листа листинга",
-    type: "textarea",
+    label: "Программный код",
+    hint: "Выберите документ Word (.docx). Текст появится после титульного листа листинга.",
+    type: "listing",
     group: "object",
-    mono: true,
-    placeholder: "Вставьте исходный код…",
+    required: true,
+    wide: true,
   },
   {
     key: "nir",
-    label: "Тема (номер) НИР / НИОКР",
-    hint: "Тема или номер НИР, в рамках которой создан объект. Если не было - поставьте «-»",
+    label: "Тема НИР (НИОКР)",
+    hint: "Если РИД создан в рамках НИР или НИОКР, укажите номер и название темы. В остальных случаях можно написать «Работа выполнена вне темы НИР».",
     type: "text",
     group: "object",
-    defaultValue: "-",
+    required: true,
+    minLength: 5,
+    placeholder: "Работа выполнена вне темы НИР",
   },
   {
     key: "year",
     label: "Год",
-    hint: "Год оформления документов - стоит в датах, на обложке и титульном листе",
+    hint: "Укажите год разработки РИД. Веб-форма по умолчанию подставляет текущий год. Выбранный год также попадёт в даты документов, на обложку и титульный лист.",
     type: "number",
     group: "object",
     required: true,
@@ -191,7 +206,7 @@ export const SHARED_FIELDS: FieldDef[] = [
   {
     key: "department_title",
     label: "Структурное подразделение",
-    hint: "Факультет, институт, департамент или центр, где работают/учатся авторы",
+    hint: "Укажите официальное название подразделения, в рамках которого разработан РИД, по организационной структуре РУДН.",
     type: "text",
     group: "department",
     wide: true,
@@ -201,17 +216,19 @@ export const SHARED_FIELDS: FieldDef[] = [
   {
     key: "department_contacts",
     label: "Контакты подразделения",
-    hint: "Телефон и/или e-mail контактного лица подразделения",
+    hint: "Укажите один или несколько телефонов авторов для связи. Перечислите номера через запятую.",
     type: "text",
     group: "department",
-    placeholder: "+7 (495) 000-00-00, fmin@rudn.ru",
+    required: true,
+    placeholder: "+7 (916) 000-00-01, +7 (910) 000-00-02",
   },
   {
     key: "docs_submission_responsible_fullname_short",
     label: "Ответственный за подачу документов",
-    hint: "Фамилия и инициалы сотрудника, который подаёт уведомление-заявку",
+    hint: "Укажите фамилию и инициалы автора, ответственного за подачу документов. Им может быть любой автор из списка.",
     type: "text",
     group: "department",
+    required: true,
     placeholder: "Петров П. П.",
   },
 
@@ -224,6 +241,7 @@ export const SHARED_FIELDS: FieldDef[] = [
     group: "rudn",
     wide: true,
     required: true,
+    minLength: 5,
     placeholder: "Иванова Ивана Ивановича",
   },
   {
@@ -233,6 +251,7 @@ export const SHARED_FIELDS: FieldDef[] = [
     type: "text",
     group: "rudn",
     required: true,
+    minLength: 2,
     placeholder: "И. И. Иванов",
   },
   {
@@ -242,6 +261,7 @@ export const SHARED_FIELDS: FieldDef[] = [
     type: "text",
     group: "rudn",
     required: true,
+    minLength: 5,
     placeholder: "№ 0000 от 01.01.2026",
   },
 ];
@@ -264,7 +284,6 @@ export const AUTHOR_FIELDS: FieldDef[] = [
     hint: "В именительном падеже",
     type: "text",
     group: "author",
-    required: true,
     placeholder: "Иван",
   },
   {
@@ -278,7 +297,7 @@ export const AUTHOR_FIELDS: FieldDef[] = [
   {
     key: "dob",
     label: "Дата рождения",
-    hint: "В документах разбивается на число, месяц и год",
+    hint: "Введите дату в формате дд.мм.гггг или выберите её в календаре.",
     type: "date",
     group: "author",
     required: true,
@@ -295,23 +314,23 @@ export const AUTHOR_FIELDS: FieldDef[] = [
   {
     key: "address",
     label: "Адрес регистрации",
-    hint: "Место жительства с индексом и страной - как в паспорте",
+    hint: "Укажите адрес регистрации полностью: индекс, страна, регион, населённый пункт, улица, дом, корпус и квартира при наличии.",
     type: "text",
     group: "author",
     wide: true,
     required: true,
-    placeholder: "Россия, 117198, г. Москва, ул. Миклухо-Маклая, д. 6, кв. 1",
+    placeholder: "117198, Россия, г. Москва, ул. Миклухо-Маклая, д. 6, кв. 1",
   },
   {
     key: "id_document",
     label: "Документ, удостоверяющий личность",
-    hint: "Вид документа, серия и номер, кем и когда выдан",
+    hint: "Укажите вид документа, серию и номер, кем и когда выдан. Для паспорта РФ добавьте код подразделения.",
     type: "text",
     group: "author",
     wide: true,
     required: true,
     placeholder:
-      "паспорт 45 00 123456, выдан ГУ МВД России по г. Москве 01.01.2020",
+      "паспорт РФ 45 00 № 123456, выдан ГУ МВД России по г. Москве (код подразделения 770-001), дата выдачи 01.01.2020",
   },
   {
     key: "snils",
@@ -334,30 +353,33 @@ export const AUTHOR_FIELDS: FieldDef[] = [
   {
     key: "contribution",
     label: "Творческий вклад",
-    hint: "Кратко, что именно сделал автор при создании программы/БД",
+    hint: "Перечислите вклад автора через запятую. Длина описания - от 16 до 150 символов. В совокупности по авторам опишите постановку задачи, разработку алгоритма и написание кода.",
     type: "textarea",
     group: "author",
     required: true,
+    minLength: 16,
+    maxLength: 150,
     placeholder: "Разработка архитектуры и алгоритма генерации документов",
   },
   {
     key: "data",
     label: "Реквизиты для платежа",
-    hint: "Номер счёта получателя (р/с или номер карты) для выплаты вознаграждения",
+    hint: "Укажите ИНН из 10 цифр и КПП из 9 цифр.",
     type: "text",
     group: "author",
     required: true,
-    placeholder: "р/с 40817810000000000000",
+    placeholder: "ИНН 7700000000, КПП 770001001",
   },
   {
     key: "bank",
     label: "Банк получателя",
-    hint: "Наименование банка, БИК, корр. счёт",
+    hint: "Укажите наименование банка, БИК, корреспондентский счёт банка и расчётный счёт автора.",
     type: "text",
     group: "author",
     wide: true,
     required: true,
-    placeholder: "ПАО Сбербанк, БИК 044525225, к/с 30101810400000000225",
+    placeholder:
+      "ПАО Сбербанк, БИК 044525225, к/с 30101810400000000225, р/с 40817810000000000000",
   },
   {
     key: "profit",
