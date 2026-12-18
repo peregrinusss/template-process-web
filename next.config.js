@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Для локального использования без сервера можно использовать 'export'
-  // output: 'export',
+  output: process.env.STATIC_EXPORT === "1" ? "export" : undefined,
   webpack: (config) => {
     config.resolve.fallback = {
       ...config.resolve.fallback,
